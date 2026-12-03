@@ -16,7 +16,7 @@ Roda no computador fixo do estabelecimento. O `npm start` executa o `iniciar.js`
 
 ## O caminho de um pedido
 
-1. O celular envia `POST /api/pedidos` com a mesa e os itens, que cai em `rotas/pedidos.js`.
+1. O celular envia `POST /api/pedidos` com o nome do cliente e os itens, que cai em `rotas/pedidos.js`.
 2. `validacao.js` confere os dados. Se estiverem errados, responde 400 explicando o motivo.
 3. `banco-de-dados/consultas.js` grava o pedido, tudo ou nada. Se não conseguir, responde 500 e a tela não confirma nada.
 4. `impressao/impressora.js` imprime. Se a impressora falhar, o pedido fica salvo como "não impresso" e a tela avisa.

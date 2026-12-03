@@ -34,7 +34,7 @@
   </nav>
 
   <main>
-    <!-- Aba 1: mesa, itens e envio, de cima para baixo -->
+    <!-- Aba 1: nome do cliente, itens e envio, de cima para baixo -->
     <div class="painel" id="painel-novo" role="tabpanel" aria-labelledby="aba-novo">
       <section id="inicio-demo" class="cartao inicio-demo oculto" aria-labelledby="titulo-demo">
         <div>
@@ -45,10 +45,11 @@
       </section>
 
       <div class="montagem-pedido">
-        <div id="mesa-e-cardapio">
+        <div id="cliente-e-cardapio">
           <section class="cartao">
-            <label class="campo-mesa" for="mesa">Mesa</label>
-            <input id="mesa" maxlength="12" inputmode="numeric" autocomplete="off" placeholder="Número da mesa">
+            <label class="campo-cliente" for="cliente">Nome do cliente</label>
+            <input id="cliente" type="text" maxlength="20" inputmode="text" autocapitalize="words"
+                   autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="Ex.: Maria">
           </section>
 
           <section class="cartao" id="cartao-cardapio">

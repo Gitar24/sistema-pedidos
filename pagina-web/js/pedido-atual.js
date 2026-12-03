@@ -11,13 +11,13 @@ let proximaChave = 1; // identifica cada linha na tela (o mesmo item pode ter v�
 let enviando = false;
 
 function preencherPedidoDeExemplo() {
-  const mesa = document.getElementById('mesa');
+  const cliente = document.getElementById('cliente');
   const lanche = itensDoCardapio.find((item) => item.nome === 'X-Salada');
   const bebida = itensDoCardapio.find((item) => item.nome === 'Suco de laranja');
   if (!lanche || !bebida || enviando) return;
-  if ((pedidoAtual.length || mesa.value.trim()) && !confirm('Substituir o pedido atual pelo exemplo?')) return;
+  if ((pedidoAtual.length || cliente.value.trim()) && !confirm('Substituir o pedido atual pelo exemplo?')) return;
 
-  mesa.value = '7';
+  cliente.value = 'Maria';
   pedidoAtual = [lanche, lanche, bebida].map(({ id, nome, precoCentavos }, indice) => ({
     chave: proximaChave++, itemId: id, nome, precoCentavos, quantidade: 1,
     observacao: indice === 1 ? 'Sem cebola' : '',
@@ -102,21 +102,21 @@ function limparPedido() {
   if (pedidoAtual.length === 0) return;
   if (!confirm('Limpar o pedido atual? Os itens e observações serão descartados.')) return;
   pedidoAtual = [];
-  document.getElementById('mesa').value = '';
+  document.getElementById('cliente').value = '';
   desenharPedidoAtual();
 }
 
 async function registrarPedido() {
   if (enviando) return; // toque duplo não pode registrar o pedido duas vezes
-  const campoDaMesa = document.getElementById('mesa');
-  if (!campoDaMesa.value.trim()) { // o servidor também recusa; aqui só poupamos a viagem
-    mostrarMensagem('Informe a mesa do pedido.', 'erro');
-    campoDaMesa.focus();
+  const campoDoCliente = document.getElementById('cliente');
+  if (!campoDoCliente.value.trim()) { // o servidor também recusa; aqui só poupamos a viagem
+    mostrarMensagem('Informe o nome do cliente.', 'erro');
+    campoDoCliente.focus();
     return;
   }
   enviando = true;
   document.getElementById('inicio-demo').inert = true;
-  document.getElementById('mesa-e-cardapio').inert = true;
+  document.getElementById('cliente-e-cardapio').inert = true;
   document.getElementById('cartao-pedido').inert = true;
   const botao = document.getElementById('botao-registrar');
   botao.textContent = 'Enviando...';
@@ -125,13 +125,13 @@ async function registrarPedido() {
     const dados = await falarComServidor('/api/pedidos', {
       method: 'POST',
       body: JSON.stringify({
-        mesa: campoDaMesa.value,
+        cliente: campoDoCliente.value,
         itens: pedidoAtual.map(({ itemId, quantidade, observacao }) => ({ itemId, quantidade, observacao })),
       }),
     });
     // Se chegou até aqui, o servidor confirmou que o pedido está salvo no banco.
     pedidoAtual = [];
-    campoDaMesa.value = '';
+    campoDoCliente.value = '';
     if (dados.aviso || !dados.impresso) mostrarMensagem(dados.aviso || dados.mensagem, 'aviso');
     else mostrarMensagem(demonstracao
       ? `Pedido #${dados.pedido.id} registrado. Impressão simulada.`
@@ -146,7 +146,7 @@ async function registrarPedido() {
       carregarPedidosRecentes();
     }
   } catch (erro) {
-    // O pedido continua na tela, com a mesa e as observações, para tentar de novo.
+    // O pedido continua na tela, com o nome do cliente e as observações, para tentar de novo.
     // Se a conexão caiu no meio do envio, não dá para saber se o servidor chegou a
     // salvar: o garçom precisa conferir, senão a cozinha pode receber o prato duas vezes.
     if (erro instanceof ErroDeConexao) {
@@ -155,7 +155,7 @@ async function registrarPedido() {
   } finally {
     enviando = false;
     document.getElementById('inicio-demo').inert = false;
-    document.getElementById('mesa-e-cardapio').inert = false;
+    document.getElementById('cliente-e-cardapio').inert = false;
     document.getElementById('cartao-pedido').inert = false;
     botao.textContent = 'Enviar para a cozinha';
     desenharPedidoAtual();

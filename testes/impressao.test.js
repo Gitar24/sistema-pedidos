@@ -8,7 +8,7 @@ const { criarImpressora, ErroImpressora } = require('../servidor/impressao/impre
 
 const pedido = {
   id: 7,
-  mesa: '4',
+  cliente: 'Ana Paula',
   criadoEm: '2026-11-24 12:30:00',
   totalCentavos: 2900,
   itens: [
@@ -28,18 +28,28 @@ test('papelzinho tem comandos ESC/POS e texto correto', () => {
   for (const linha of texto.split('\n')) assert.ok(linha.length <= PERFIL_DA_IMPRESSORA.colunas);
 });
 
-test('comanda destaca a mesa em letra grande, no topo, e não traz preços', () => {
+test('comanda destaca o nome do cliente em letra grande, no topo, e não traz preços', () => {
   const bytes = montarPapelDoPedido(pedido, PERFIL_DA_IMPRESSORA);
-  const grande = Buffer.concat([Buffer.from([0x1d, 0x21, 0x11]), Buffer.from('MESA 4\n')]);
-  assert.ok(bytes.includes(grande), 'MESA 4 em tamanho duplo');
+  const grande = Buffer.concat([Buffer.from([0x1d, 0x21, 0x11]), Buffer.from('Ana Paula\n')]);
+  assert.ok(bytes.includes(grande), 'nome do cliente em tamanho duplo, sem a palavra MESA');
   const texto = previaLegivel(bytes);
-  assert.ok(texto.indexOf('MESA 4') < texto.indexOf('Pão de queijo'));
+  assert.ok(texto.indexOf('Ana Paula') < texto.indexOf('Pão de queijo'));
+  assert.doesNotMatch(texto, /MESA/);
   assert.doesNotMatch(texto, /R\$|TOTAL/);
 });
 
-test('pedido antigo, sem mesa, é impresso como SEM MESA', () => {
-  const texto = previaLegivel(montarPapelDoPedido({ ...pedido, mesa: '' }, PERFIL_DA_IMPRESSORA));
-  assert.match(texto, /SEM MESA/);
+test('o nome mais comprido permitido (20 letras) cabe numa linha em letra dupla', () => {
+  const nome = 'Maria Eduarda Santos';
+  assert.strictEqual(nome.length, 20);
+  const texto = previaLegivel(montarPapelDoPedido({ ...pedido, cliente: nome }, PERFIL_DA_IMPRESSORA));
+  const linha = texto.split('\n').find((l) => l.includes('Maria'));
+  assert.strictEqual(linha, nome, 'nome inteiro na mesma linha');
+  assert.ok(linha.length * 2 <= PERFIL_DA_IMPRESSORA.colunas);
+});
+
+test('pedido antigo, sem nome, é impresso como SEM NOME', () => {
+  const texto = previaLegivel(montarPapelDoPedido({ ...pedido, cliente: '' }, PERFIL_DA_IMPRESSORA));
+  assert.match(texto, /SEM NOME/);
 });
 
 test('reimpressão é avisada antes dos itens', () => {

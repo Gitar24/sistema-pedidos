@@ -1,5 +1,5 @@
-// Desenha a comanda: a cozinha prepara por ela e o garçom a usa para levar o prato à
-// mesa certa. Por isso não tem preço nem total.
+// Desenha a comanda: a cozinha prepara por ela e entrega o prato junto com o papel,
+// chamando o cliente pelo nome. Por isso não tem preço nem total.
 //
 // Só usa comandos ESC/POS padrão e o que o perfil da impressora declara, então este arquivo não muda de um modelo para outro.
 const { comandos, PapelEscPos } = require('./comandos-escpos');
@@ -29,7 +29,7 @@ function montarPapelDoPedido(pedido, perfil) {
 
   doc.cmd(comandos.alinharCentro)
     .cmd(comandos.negritoLiga).cmd(comandos.tamanhoDuplo)
-    .linha(pedido.mesa ? `MESA ${pedido.mesa}` : 'SEM MESA')
+    .linha(pedido.cliente || 'SEM NOME')
     .cmd(comandos.tamanhoNormal)
     .linha(`PEDIDO #${pedido.id}`)
     .cmd(comandos.negritoDesliga)

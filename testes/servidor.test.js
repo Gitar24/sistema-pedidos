@@ -107,7 +107,7 @@ for (const [descricao, corpo, trecho] of [
 }
 
 test('registra pedido e imprime', async () => {
-  const { status, dados } = await req('POST', '/api/pedidos', { mesa: '5', itens: [{ itemId: 1, quantidade: 2 }, { itemId: 2 }] });
+  const { status, dados } = await req('POST', '/api/pedidos', { cliente: 'Ana', itens: [{ itemId: 1, quantidade: 2 }, { itemId: 2 }] });
   assert.strictEqual(status, 201);
   assert.strictEqual(dados.impresso, true);
   assert.strictEqual(dados.pedido.status, 'impresso');
@@ -117,16 +117,18 @@ test('registra pedido e imprime', async () => {
 });
 
 for (const [descricao, corpo, trecho] of [
-  ['sem itens', { mesa: '5', itens: [] }, 'pelo menos um item'],
-  ['sem campo itens', { mesa: '5' }, 'pelo menos um item'],
-  ['item inexistente', { mesa: '5', itens: [{ itemId: 9999 }] }, 'não existe no cardápio'],
-  ['quantidade zero', { mesa: '5', itens: [{ itemId: 1, quantidade: 0 }] }, 'quantidade'],
-  ['sem mesa', { itens: [{ itemId: 1 }] }, 'mesa'],
-  ['mesa em branco', { mesa: '   ', itens: [{ itemId: 1 }] }, 'mesa'],
-  ['mesa grande demais', { mesa: 'a'.repeat(13), itens: [{ itemId: 1 }] }, 'no máximo 12'],
-  ['mesa zero', { mesa: 0, itens: [{ itemId: 1 }] }, 'mesa'],
-  ['mesa que não é texto', { mesa: ['1'], itens: [{ itemId: 1 }] }, 'mesa'],
-  ['itemId inválido', { mesa: '5', itens: [{ itemId: 'a' }] }, 'identificador'],
+  ['sem itens', { cliente: 'Ana', itens: [] }, 'pelo menos um item'],
+  ['sem campo itens', { cliente: 'Ana' }, 'pelo menos um item'],
+  ['item inexistente', { cliente: 'Ana', itens: [{ itemId: 9999 }] }, 'não existe no cardápio'],
+  ['quantidade zero', { cliente: 'Ana', itens: [{ itemId: 1, quantidade: 0 }] }, 'quantidade'],
+  ['sem nome do cliente', { itens: [{ itemId: 1 }] }, 'nome do cliente'],
+  ['nome em branco', { cliente: '   ', itens: [{ itemId: 1 }] }, 'nome do cliente'],
+  ['nome grande demais', { cliente: 'a'.repeat(21), itens: [{ itemId: 1 }] }, 'no máximo 20'],
+  ['nome que é só número (mesa)', { cliente: '7', itens: [{ itemId: 1 }] }, 'precisa ter letras'],
+  ['nome que é número', { cliente: 12, itens: [{ itemId: 1 }] }, 'nome do cliente'],
+  ['nome que não é texto', { cliente: ['Ana'], itens: [{ itemId: 1 }] }, 'nome do cliente'],
+  ['campo antigo mesa no lugar do nome', { mesa: 'Ana', itens: [{ itemId: 1 }] }, 'nome do cliente'],
+  ['itemId inválido', { cliente: 'Ana', itens: [{ itemId: 'a' }] }, 'identificador'],
 ]) {
   test(`recusa pedido: ${descricao}`, async () => {
     const antes = db.prepare('SELECT COUNT(*) AS n FROM pedidos').get().n;
@@ -137,12 +139,13 @@ for (const [descricao, corpo, trecho] of [
   });
 }
 
-test('a mesa é guardada, devolvida e enviada para a impressora', async () => {
-  const texto = await req('POST', '/api/pedidos', { mesa: '  Varanda  2 ', itens: [{ itemId: 1 }] });
-  assert.strictEqual(texto.dados.pedido.mesa, 'Varanda 2');
-  assert.strictEqual(impressoraFalsa.impressos.at(-1).mesa, 'Varanda 2');
-  const numero = await req('POST', '/api/pedidos', { mesa: 12, itens: [{ itemId: 1 }] });
-  assert.strictEqual(numero.dados.pedido.mesa, '12');
+test('o nome do cliente é guardado, devolvido e enviado para a impressora', async () => {
+  const { dados } = await req('POST', '/api/pedidos', { cliente: '  Maria   Silva ', itens: [{ itemId: 1 }] });
+  assert.strictEqual(dados.pedido.cliente, 'Maria Silva');
+  assert.strictEqual(impressoraFalsa.impressos.at(-1).cliente, 'Maria Silva');
+  // Com número junto, para diferenciar duas pessoas com o mesmo nome, e com acento.
+  const repetido = await req('POST', '/api/pedidos', { cliente: 'João 2', itens: [{ itemId: 1 }] });
+  assert.strictEqual(repetido.dados.pedido.cliente, 'João 2');
 });
 
 test('recusa JSON malformado', async () => {
@@ -153,7 +156,7 @@ test('recusa JSON malformado', async () => {
 
 test('impressora desligada: pedido fica salvo como não impresso e pode ser reimpresso', async () => {
   impressoraFalsa.ligada = false;
-  const r1 = await req('POST', '/api/pedidos', { mesa: '5', itens: [{ itemId: 3 }] });
+  const r1 = await req('POST', '/api/pedidos', { cliente: 'Ana', itens: [{ itemId: 3 }] });
   assert.strictEqual(r1.status, 201);
   assert.strictEqual(r1.dados.impresso, false);
   assert.match(r1.dados.aviso, /desligada/);
@@ -173,7 +176,7 @@ test('impressora desligada: pedido fica salvo como não impresso e pode ser reim
 });
 
 test('reimpressão de pedido já impresso é marcada como reimpressão', async () => {
-  const { dados } = await req('POST', '/api/pedidos', { mesa: '5', itens: [{ itemId: 4 }] });
+  const { dados } = await req('POST', '/api/pedidos', { cliente: 'Ana', itens: [{ itemId: 4 }] });
   await req('POST', `/api/pedidos/${dados.pedido.id}/imprimir`);
   assert.strictEqual(impressoraFalsa.impressos.at(-1).reimpressao, true);
 });
@@ -190,7 +193,7 @@ test('falha do banco: pedido não é confirmado, nada fica gravado e o erro vai 
   db.exec(`CREATE TRIGGER falha_simulada BEFORE INSERT ON itens_pedido
            BEGIN SELECT RAISE(ABORT, 'disco cheio simulado'); END;`);
   try {
-    const { status, dados } = await req('POST', '/api/pedidos', { mesa: '5', itens: [{ itemId: 1 }] });
+    const { status, dados } = await req('POST', '/api/pedidos', { cliente: 'Ana', itens: [{ itemId: 1 }] });
     assert.strictEqual(status, 500);
     assert.match(dados.erro, /NÃO foi registrado/);
     assert.strictEqual(dados.pedido, undefined);
@@ -211,7 +214,7 @@ test('rota inexistente da API dá 404 em JSON', async () => {
 
 test('pedido com observação guarda o texto limpo e devolve na resposta', async () => {
   const { status, dados } = await req('POST', '/api/pedidos', {
-    mesa: '5',
+    cliente: 'Ana',
     itens: [
       { itemId: 4, quantidade: 1, observacao: '  sem   verduras\ne sem tomate ' },
       { itemId: 4, quantidade: 1 },
@@ -224,10 +227,10 @@ test('pedido com observação guarda o texto limpo e devolve na resposta', async
 });
 
 test('recusa observação grande demais ou que não é texto', async () => {
-  const grande = await req('POST', '/api/pedidos', { mesa: '5', itens: [{ itemId: 1, observacao: 'a'.repeat(81) }] });
+  const grande = await req('POST', '/api/pedidos', { cliente: 'Ana', itens: [{ itemId: 1, observacao: 'a'.repeat(81) }] });
   assert.strictEqual(grande.status, 400);
   assert.match(grande.dados.erro, /no máximo 80 caracteres/);
-  const numero = await req('POST', '/api/pedidos', { mesa: '5', itens: [{ itemId: 1, observacao: 123 }] });
+  const numero = await req('POST', '/api/pedidos', { cliente: 'Ana', itens: [{ itemId: 1, observacao: 123 }] });
   assert.strictEqual(numero.status, 400);
   assert.match(numero.dados.erro, /deve ser um texto/);
 });
@@ -252,8 +255,32 @@ test('banco antigo (sem coluna observacao) é atualizado sem perder pedidos', ()
   const linha = atualizado.prepare('SELECT nome, observacao FROM itens_pedido').get();
   assert.strictEqual(linha.nome, 'Coxinha');
   assert.strictEqual(linha.observacao, '');
-  assert.strictEqual(atualizado.prepare('SELECT mesa FROM pedidos').get().mesa, '', 'coluna da mesa criada');
+  assert.strictEqual(atualizado.prepare('SELECT cliente FROM pedidos').get().cliente, '', 'coluna do cliente criada');
   assert.strictEqual(atualizado.prepare('SELECT cancelado_em FROM pedidos').get().cancelado_em, null, 'coluna de cancelamento criada');
+  atualizado.close();
+});
+
+test('banco da versão com mesa: a coluna vira cliente e os pedidos guardam o que foi digitado', () => {
+  const { DatabaseSync } = require('node:sqlite');
+  const arquivo = path.join(pastaTemp, 'com-mesa.db');
+  const velho = new DatabaseSync(arquivo);
+  velho.exec(`
+    CREATE TABLE itens_cardapio (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      preco_centavos INTEGER NOT NULL, criado_em TEXT NOT NULL DEFAULT (datetime('now','localtime')));
+    CREATE TABLE pedidos (id INTEGER PRIMARY KEY AUTOINCREMENT, mesa TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'nao_impresso', total_centavos INTEGER NOT NULL,
+      criado_em TEXT NOT NULL DEFAULT (datetime('now','localtime')), impresso_em TEXT, cancelado_em TEXT);
+    CREATE TABLE itens_pedido (id INTEGER PRIMARY KEY AUTOINCREMENT, pedido_id INTEGER NOT NULL, item_id INTEGER NOT NULL,
+      nome TEXT NOT NULL, preco_centavos INTEGER NOT NULL, quantidade INTEGER NOT NULL, observacao TEXT NOT NULL DEFAULT '');
+    INSERT INTO itens_cardapio (nome, preco_centavos) VALUES ('Coxinha', 800);
+    INSERT INTO pedidos (mesa, total_centavos) VALUES ('Maria', 800);
+  `);
+  velho.close();
+  const atualizado = abrirBanco(arquivo);
+  const colunas = atualizado.prepare('PRAGMA table_info(pedidos)').all().map((c) => c.name);
+  assert.ok(colunas.includes('cliente'));
+  assert.ok(!colunas.includes('mesa'), 'não fica uma coluna mesa sobrando');
+  assert.strictEqual(atualizado.prepare('SELECT cliente FROM pedidos').get().cliente, 'Maria');
   atualizado.close();
 });
 
@@ -261,7 +288,7 @@ test('banco antigo (sem coluna observacao) é atualizado sem perder pedidos', ()
 
 test('cancelar pedido não impresso: fica no histórico como cancelado e não pode ser reimpresso', async () => {
   impressoraFalsa.ligada = false;
-  const { dados: criado } = await req('POST', '/api/pedidos', { mesa: '5', itens: [{ itemId: 1 }] });
+  const { dados: criado } = await req('POST', '/api/pedidos', { cliente: 'Ana', itens: [{ itemId: 1 }] });
   impressoraFalsa.ligada = true;
   const id = criado.pedido.id;
 
@@ -284,7 +311,7 @@ test('cancelar pedido não impresso: fica no histórico como cancelado e não po
 });
 
 test('cancelar pedido já impresso avisa para avisar a cozinha', async () => {
-  const { dados: criado } = await req('POST', '/api/pedidos', { mesa: '5', itens: [{ itemId: 2 }] });
+  const { dados: criado } = await req('POST', '/api/pedidos', { cliente: 'Ana', itens: [{ itemId: 2 }] });
   assert.strictEqual(criado.pedido.status, 'impresso');
   const r = await req('POST', `/api/pedidos/${criado.pedido.id}/cancelar`);
   assert.strictEqual(r.dados.jaFoiImpresso, true);
@@ -292,7 +319,7 @@ test('cancelar pedido já impresso avisa para avisar a cozinha', async () => {
 });
 
 test('cancelar duas vezes ou pedido inexistente é recusado com motivo', async () => {
-  const { dados: criado } = await req('POST', '/api/pedidos', { mesa: '5', itens: [{ itemId: 3 }] });
+  const { dados: criado } = await req('POST', '/api/pedidos', { cliente: 'Ana', itens: [{ itemId: 3 }] });
   await req('POST', `/api/pedidos/${criado.pedido.id}/cancelar`);
   const de_novo = await req('POST', `/api/pedidos/${criado.pedido.id}/cancelar`);
   assert.strictEqual(de_novo.status, 400);
@@ -304,7 +331,7 @@ test('cancelar duas vezes ou pedido inexistente é recusado com motivo', async (
 });
 
 test('falha do banco ao cancelar: pedido continua ativo e a tela recebe erro', async () => {
-  const { dados: criado } = await req('POST', '/api/pedidos', { mesa: '5', itens: [{ itemId: 4 }] });
+  const { dados: criado } = await req('POST', '/api/pedidos', { cliente: 'Ana', itens: [{ itemId: 4 }] });
   const id = criado.pedido.id;
   db.exec(`CREATE TRIGGER falha_cancelar BEFORE UPDATE OF cancelado_em ON pedidos
            BEGIN SELECT RAISE(ABORT, 'banco travado simulado'); END;`);

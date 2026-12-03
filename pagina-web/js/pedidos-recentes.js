@@ -33,7 +33,7 @@ function desenharPedidosRecentes(pedidos) {
 
     const topo = criarElemento('div', 'linha-topo');
     topo.append(
-      criarElemento('span', 'mesa-do-pedido', pedido.mesa ? `Mesa ${pedido.mesa}` : 'Sem mesa'),
+      criarElemento('span', 'cliente-do-pedido', pedido.cliente || 'Sem nome'),
       criarElemento('span', 'selo selo-' + pedido.status, demonstracao && pedido.status === 'impresso'
         ? 'Impressão simulada' : ROTULOS_DA_SITUACAO[pedido.status]),
     );
@@ -83,7 +83,7 @@ async function reimprimir(idDoPedido, botao) {
 // cancelar, porque não existe "desfazer".
 async function cancelarPedido(pedido, botao) {
   const jaImpresso = pedido.status === 'impresso' && !demonstracao;
-  const aviso = `Cancelar o pedido #${pedido.id}${pedido.mesa ? ` da mesa ${pedido.mesa}` : ''} (${emReais(pedido.totalCentavos)})?`
+  const aviso = `Cancelar o pedido #${pedido.id}${pedido.cliente ? ` de ${pedido.cliente}` : ''} (${emReais(pedido.totalCentavos)})?`
     + (jaImpresso ? '\n\nO papel JÁ FOI IMPRESSO: depois de cancelar, avise a cozinha.' : '');
   if (!confirm(aviso)) return;
 

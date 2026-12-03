@@ -16,7 +16,7 @@ const ESQUEMA = `
 
   CREATE TABLE IF NOT EXISTS pedidos (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    mesa        TEXT    NOT NULL DEFAULT '',  -- vazio só em pedidos de antes de existir a mesa
+    cliente     TEXT    NOT NULL DEFAULT '',  -- nome de quem pediu; vazio só em pedidos muito antigos
     status      TEXT    NOT NULL DEFAULT 'nao_impresso'
                 CHECK (status IN ('nao_impresso', 'impresso')),
     total_centavos INTEGER NOT NULL CHECK (total_centavos >= 0),
@@ -66,8 +66,13 @@ function atualizarBancoAntigo(db) {
   if (!colunasDe('pedidos').includes('cancelado_em')) {      // veio com o "cancelar pedido"
     db.exec('ALTER TABLE pedidos ADD COLUMN cancelado_em TEXT');
   }
-  if (!colunasDe('pedidos').includes('mesa')) {              // veio com a identificação da mesa
-    db.exec("ALTER TABLE pedidos ADD COLUMN mesa TEXT NOT NULL DEFAULT ''");
+  const colunasDePedidos = colunasDe('pedidos');
+  if (colunasDePedidos.includes('mesa') && !colunasDePedidos.includes('cliente')) {
+    // A versão anterior identificava o pedido pela mesa. O que foi digitado ali
+    // passa a ser o nome do cliente, sem perder nenhum pedido.
+    db.exec('ALTER TABLE pedidos RENAME COLUMN mesa TO cliente');
+  } else if (!colunasDePedidos.includes('cliente')) {         // banco de antes da identificação do pedido
+    db.exec("ALTER TABLE pedidos ADD COLUMN cliente TEXT NOT NULL DEFAULT ''");
   }
 }
 

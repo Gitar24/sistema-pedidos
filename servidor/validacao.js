@@ -6,7 +6,8 @@ const PRECO_MAXIMO = 100000;  // R$ 100.000,00
 const QUANTIDADE_MAXIMA = 99;
 const ITENS_MAXIMOS = 50;
 const OBSERVACAO_MAXIMA = 80;
-const MESA_MAXIMA = 12;
+// Em letra dupla na comanda, 20 letras ocupam 40 das 48 colunas do papel de 80 mm.
+const CLIENTE_MAXIMO = 20;
 
 function validarNovoItem(corpo) {
   if (!corpo || typeof corpo !== 'object') throw new ErroValidacao('Envie os dados do item (nome e preço).');
@@ -38,13 +39,17 @@ function limparTexto(texto) {
     .trim();
 }
 
-// A mesa é obrigatória. Pode ser um número (7) ou um nome curto ("Varanda 2").
-function validarMesa(valor) {
-  if (Number.isInteger(valor) && valor > 0) valor = String(valor);
-  const mesa = typeof valor === 'string' ? limparTexto(valor) : '';
-  if (!mesa) throw new ErroValidacao('Informe a mesa do pedido.');
-  if (mesa.length > MESA_MAXIMA) throw new ErroValidacao(`A mesa deve ter no máximo ${MESA_MAXIMA} caracteres.`);
-  return mesa;
+// O nome do cliente é obrigatório: é por ele que a cozinha chama quem pediu.
+// Precisa ter pelo menos uma letra, então número de mesa sozinho ("7") não vale.
+// Número junto do nome é aceito, para diferenciar duas pessoas ("Ana 2").
+function validarCliente(valor) {
+  const cliente = typeof valor === 'string' ? limparTexto(valor) : '';
+  if (!cliente) throw new ErroValidacao('Informe o nome do cliente.');
+  if (cliente.length > CLIENTE_MAXIMO) {
+    throw new ErroValidacao(`O nome do cliente deve ter no máximo ${CLIENTE_MAXIMO} caracteres.`);
+  }
+  if (!/\p{L}/u.test(cliente)) throw new ErroValidacao('O nome do cliente precisa ter letras.');
+  return cliente;
 }
 
 // A observação é opcional. É o pedido do cliente para aquele item, como
@@ -68,7 +73,7 @@ function validarNovoPedido(corpo) {
     throw new ErroValidacao(`O pedido pode ter no máximo ${ITENS_MAXIMOS} linhas de itens.`);
   }
 
-  const mesa = validarMesa(corpo.mesa);
+  const cliente = validarCliente(corpo.cliente);
 
   const itensValidos = itens.map((item, i) => {
     const posicao = `Item ${i + 1} do pedido`;
@@ -83,7 +88,7 @@ function validarNovoPedido(corpo) {
     return { itemId: item.itemId, quantidade, observacao: validarObservacao(item.observacao, posicao) };
   });
 
-  return { mesa, itens: itensValidos };
+  return { cliente, itens: itensValidos };
 }
 
 function validarIdPedido(texto) {

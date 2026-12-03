@@ -2,7 +2,7 @@
 
 Um computador fixo faz o papel de **servidor**. O garçom abre a página no navegador do
 celular, ligado no Wi-Fi do estabelecimento, e cada pedido registrado imprime uma comanda
-(no padrão ESC/POS) com a mesa e os itens. Não precisa de internet para funcionar no dia a dia.
+(no padrão ESC/POS) com o nome do cliente e os itens. Não precisa de internet para funcionar no dia a dia.
 
 ## Baixar e instalar
 
@@ -24,7 +24,7 @@ Para gerar os instaladores, veja [como empacotar o projeto](empacotamento/README
 Com as dependências instaladas, rode `npm run demo` e abra **http://localhost:3001**.
 Para apresentar no celular, conecte-o ao mesmo Wi-Fi e abra o endereço de rede exibido no terminal.
 
-1. Em **Novo pedido**, clique em **Preencher pedido de exemplo** para carregar a mesa 7 com
+1. Em **Novo pedido**, clique em **Preencher pedido de exemplo** para carregar um pedido da Maria com
    dois lanches e um suco. Um dos lanches tem a observação **Sem cebola**.
 2. Clique em **Enviar para a cozinha**. A prévia da comanda abre na própria página.
 3. Feche a prévia para mostrar o pedido em **Pedidos**. Use **Ver comanda** para abrir
@@ -91,16 +91,20 @@ por a rede não ter internet, desligue-os.
 
 ## Fazer um pedido
 
-Em **Novo pedido**, informe a **mesa** (obrigatória; o celular abre o teclado numérico), toque em
-**Adicionar** nos itens e depois em **Enviar para a cozinha**. A comanda sai com a mesa em letra
+Em **Novo pedido**, informe o **nome do cliente** (obrigatório, até 20 caracteres, precisa ter letras;
+o celular abre o teclado de letras), toque em
+**Adicionar** nos itens e depois em **Enviar para a cozinha**. A comanda sai com o nome do cliente em letra
 grande, os itens e as observações, sem preços.
+
+Um número sozinho, como "7", é recusado: o pedido é identificado pelo nome de quem pediu. Para
+diferenciar duas pessoas com o mesmo nome, dá para juntar um número ("Ana 2").
 
 Se a conexão cair durante o envio, a tela não confirma nada. Antes de enviar de novo, confira na aba
 **Pedidos** se ele já chegou.
 
 ## As três abas
 
-- **Novo pedido:** mesa, cardápio com preços e envio. Aqui não existe botão de cancelar nem de reimprimir.
+- **Novo pedido:** nome do cliente, cardápio com preços e envio. Aqui não existe botão de cancelar nem de reimprimir.
 - **Pedidos:** tem o Ver comanda, o Reimprimir e o Cancelar. A bolinha vermelha na aba diz quantos
   pedidos ainda **não foram impressos**.
 - **Cadastrar item:** coloca um item novo no cardápio.

@@ -1,7 +1,7 @@
 // Rotas dos pedidos:
 //   GET  /api/pedidos                os últimos pedidos (?status=impresso|nao_impresso|cancelado filtra)
 //   POST /api/pedidos                registra o pedido e manda imprimir,
-//                                    ex.: { "mesa": "7", "itens": [{ "itemId": 1, "quantidade": 2 }] }
+//                                    ex.: { "cliente": "Maria", "itens": [{ "itemId": 1, "quantidade": 2 }] }
 //   POST /api/pedidos/:id/imprimir   reimprime um pedido
 //   POST /api/pedidos/:id/cancelar   cancela o pedido (o cliente desistiu); ele fica no histórico
 //
